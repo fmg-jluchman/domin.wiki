@@ -4,7 +4,7 @@ The example below focuses on a simpler predictive model but discusses conceptual
 
 ## Simple Linear Regression-based DA
 
-The default analysis for `domin` is `regress` with `fitstat(e(r2))` and these options do not need to be typed (though if they are not, `domin` will throw a warning; see below). The results of the analysis are shown as below including general, conditional, and complete dominance results as well as the strongest dominance designations.
+The default analysis for `domin` is based on linear regression using the $R^2$. `domin` has a custom very fast implementation of linear regression-based DA that will be invoked when no `reg()` or `fitstat()` option is supplied. The results of the analysis are shown as below including general, conditional, and complete dominance results as well as the strongest dominance designations.
 
 ### General Dominance Statistics
 
@@ -13,12 +13,6 @@ The default analysis for `domin` is `regress` with `fitstat(e(r2))` and these op
 (1978 Automobile Data)
 
 . domin price mpg rep78 headroom
-Regression type not entered in reg(). 
-reg(regress) assumed.
-
-Fitstat type not entered in fitstat(). 
-fitstat(e(r2)) assumed.
-
 
 Total of 7 sub-models
 
@@ -285,12 +279,6 @@ The process involves residual-izing the squared and product terms and using them
 . predict mpg_headrr, resid
 
 . domin price mpg headroom mpg2r headr2r mpg_headrr
-Regression type not entered in reg(). 
-reg(regress) assumed.
-
-Fitstat type not entered in fitstat(). 
-fitstat(e(r2)) assumed.
-
 
 Total of 31 sub-models
 
@@ -353,12 +341,6 @@ As an alternative experimental approach, quadratic and interaction terms are gro
 
 ```
 . domin price, sets((mpg c.mpg#c.mpg c.mpg#c.headroom) (headroom c.headroom#c.headroom c.mpg#c.headroom))
-Regression type not entered in reg(). 
-reg(regress) assumed.
-
-Fitstat type not entered in fitstat(). 
-fitstat(e(r2)) assumed.
-
 
 Total of 3 sub-models
 
@@ -744,14 +726,14 @@ The examples here outline some of the most advanced features of `domin`
 
 `domin` can be adapted to dominance analyze any user-generated model--so long as they adhere to a specific structure `domin` expects.
 
-Specifically, the program must `ereturn scalar` or `return scalar` the fit statistic and the program's `syntax` must follow `syntax varlist if , [option]`. 
+Specifically, the program must `ereturn scalar` or `return scalar` the fit statistic and the program's `syntax` must follow `syntax varlist if`. 
 
 In the example below, a custom program `myprog` is defined to obtain the Bayesian Information Criterion following a `mlogit` for DA purposes.
 
 ```
 .     program define myprog, eclass
   1. 
-.     syntax varlist if , [option]
+.     syntax varlist if, [option]
   2. 
 .     tempname estlist
   3. 
@@ -817,24 +799,21 @@ nev_mar completely dominates age
 ## Logistic Regression-based DA: Revisited
 ### Multiply Imputed Estimates
 
-`domin` can also accommodate multiply imputed data by including the `mi` option with multiply imputed data. By default, all imputations are used but options can be passed to `mi estimate` using `domin`'s `miopts()` option.
-
-`domin` has been tested on `mi set` data styles of `wide`, `long`, and `flong`.
+`domin` can also accommodate multiply imputed data by using the wrapper program `mi_dom`. By default, all imputations are used but options can be passed to `mi estimate` using `mi_dom`'s `miopts()` option.
 
 ```
-.     webuse mheart1s20, clear
-(Fictional heart attack data; bmi missing)
+. webuse mheart1s20, clear
+(Fictional heart attack data; BMI missing)
 
-. 
-.     domin attack smokes age bmi hsgrad female, reg(logit) fitstat(e(r2_p)) mi
+. domin attack smokes age bmi hsgrad female, reg(mi_dom, reg_mi(logit) fitstat_mi(e(r2_p))) fitstat(e(fitstat))
 
-Total of 31 regressions
+Total of 31 sub-models
 
-Progress in running all regression subsets
+Progress in running all sub-models
 0%------50%------100%
 ....................
-General dominance statistics: Logistic regression
-Number of obs             =                     154
+General dominance statistics: Multiply imputed: Logistic regression
+Number of obs             =                     594
 Overall Fit Statistic     =                  0.1056
 
             |      Dominance      Standardized      Ranking
